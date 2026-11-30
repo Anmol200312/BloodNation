@@ -1,4 +1,4 @@
-from account.models import User,Donor,Doctor,Hospital,Patient,BloodRequest,BloodStock,BloodDonation
+from account.models import User,Donor,Doctor,Hospital,Patient,BloodRequest,BloodStock,BloodDonation,BLOOD_GROUPS
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
 from django.db import transaction
@@ -135,6 +135,19 @@ class BloodRequestSerializer(ModelSerializer):
                 })
         return attrs
 
+class BulkRequestSerializer(serializers.Serializer):
+    hospital_ids = serializers.ListField(child=serializers.IntegerField(),
+    min_length=1,
+    max_length=5,
+    error_messages={
+        "min_length":"Please select atleast one hospital",
+        "max_length":"You can only select 5 hospitals"
+    })
+    blood_group_required = serializers.ChoiceField(choices=BLOOD_GROUPS)
+    units_required = serializers.IntegerField(min_value=1,default=1)
+    patient_delivery_date = serializers.DateTimeField(required=False,allow_null=True)
+    reason = serializers.CharField(required=False,allow_blank=True)
+
 
 class BloodStockSerializer(ModelSerializer):
     hospital_details = HospitalSerializer(source='hospital',read_only = True)
@@ -259,4 +272,5 @@ class ChatBotSerializer(serializers.Serializer):
                 "I am the BloodNation AI Assistant. I can only answer questions related to Blood, BloodNation, Blood Donation, and Blood Availability."
             )
         return value
+
 

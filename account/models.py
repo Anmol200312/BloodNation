@@ -1,4 +1,5 @@
 from django.db import models
+import uuid
 from django.contrib.auth.models import BaseUserManager,AbstractBaseUser,PermissionsMixin
 
 class UserManager(BaseUserManager):
@@ -156,7 +157,8 @@ class BloodRequest(models.Model):
         ('approved', 'Approved by Doctor'),
         ('scheduled', 'Date Scheduled by Hospital'),
         ('rejected', 'Rejected'),
-        ('completed', 'Blood Donated Successfully'),
+        ('cancelled', 'Auto-Cancelled (Accepted Elsewhere)'),
+        ('completed', 'Blood Donated Successfully')
     )
 
     DONATION_TYPE_CHOICES = (
@@ -178,6 +180,8 @@ class BloodRequest(models.Model):
     assigned_doctor = models.ForeignKey(Doctor,on_delete=models.SET_NULL,null=True,blank=True,related_name='assigned_blood_requests')
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    request_group_id = models.UUIDField(default=uuid.uuid4,editable=False)
 
     def save(self,*args,**kwargs):
         if self.donation_location == 'home' and not self.donor_home_address and self.accepted_by_donor:

@@ -14,7 +14,8 @@ from account.serializer import (
     DonorSerializer, DoctorSerializer, HospitalSerializer, PatientSerializer,
     BloodStockSerializer, BloodRequestSerializer, BloodDonationSerializer,
     HospitalDetailSerializer, AdminDashboardSerializer,ProfilePicSerializer,
-    LoginSerializer, ResetPasswordSerializer,ResetPasswordConfirmSerializer, ChangePasswordSerializer,ChatBotSerializer
+    BulkRequestSerializer,LoginSerializer, ResetPasswordSerializer,ResetPasswordConfirmSerializer,
+    ChangePasswordSerializer,ChatBotSerializer
 )
 from account.models import User, Hospital, Doctor, Donor, Patient, BloodRequest, BloodStock, BloodDonation
 from account.utils import send_activation_email,send_updation_email
@@ -23,6 +24,8 @@ from rest_framework.permissions import IsAuthenticated,AllowAny
 from account.permissions import IsAdmin,IsDoctor,IsDonor,IsHospital,IsPatient
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.shortcuts import get_object_or_404
+import uuid
+from django.db import transaction
 
 
 class DoctorRegisterAPIView(APIView):
@@ -96,14 +99,14 @@ class ActivateDoctorByHospitalAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self,request,doctor_id):
-        if request.user.role != 'doctor':
+        if request.user.role != 'hospital':
             return Response({"message": "Only Hospital can activate doctors"}, status=status.HTTP_403_FORBIDDEN)
 
         hospital = request.user.hospital_profile
         doctor = get_object_or_404(Doctor,user_id = doctor_id,hospital = hospital)
 
         doctor.user.is_active = True
-        doctor.save()
+        doctor.user.save()
 
         return Response({"message": f"Dr. {doctor.name} has been activated."}, status=status.HTTP_200_OK)
 
@@ -453,11 +456,79 @@ class BloodRequestListCreateAPIView(APIView):
 
         serializer = BloodRequestSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save(patient=request.user.pateint_profile)
+            serializer.save(patient=request.user.patient_profile)
             return Response(serializer.data,status=status.HTTP_201_CREATED)
         return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
 
+class BulkBloodRequestAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request):
+        if request.user.role != 'patient':
+            return Response({'message':"Only patient can create Blood Request"},status=status.HTTP_403_FORBIDDEN)
+
+        serializer = BulkRequestSerializer(data=request.data)
+        if serializer.is_valid():
+           data = serializer.validated_data
+           hospital_ids = data['hospital_ids']
+
+           valid_hospitals = Hospital.objects.filter(id__in=hospital_ids)
+           if valid_hospitals.count() != len(set(hospital_ids)):
+               return Response({'message':"One the selected hospitals is not valid"},status=status.HTTP_400_BAD_REQUEST)
+           
+           group_id = uuid.uuid4()
+           created_requests = []
+
+           for hospital in valid_hospitals:
+               req = BloodRequest.objects.create(
+                    patient=request.user.patient_profile,
+                    hospital=hospital,
+                    blood_group_required=data['blood_group_required'],
+                    units_required=data['units_required'],
+                    patient_delivery_date=data.get('patient_delivery_date'),
+                    reason=data.get('reason', ''),
+                    request_group_id=group_id
+               )
+               created_requests.append(req)
+
+           response_serializer = BloodRequestSerializer(created_requests,many=True)
+           return Response(response_serializer.data,status=status.HTTP_201_CREATED)
+
+        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+
+class AcceptBloodRequestAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request,pk):
+        if request.user.role not in ['hospital','doctor']:
+            return Response({'message':"Only hospital or doctor can accept request"},status=status.HTTP_403_FORBIDDEN)
+
+        with transaction.atomic():
+            blood_req = get_object_or_404(BloodRequest.objects.select_for_update(),pk=pk)
+
+            user_hospital = (
+                request.user.hospital_profile
+                if request.user.role == 'hospital'
+                else request.user.doctor_profile.hospital
+            )
+            if blood_req.hospital != user_hospital:
+                return Response({'message':"You cannot accept other hospital request"},status=status.HTTP_403_FORBIDDEN)
+
+            if blood_req.status != 'pending':
+                return Response({'message':"This request is not available, other hospital has accepted it"},status=status.HTTP_400_BAD_REQUEST)
+
+            blood_req.status = 'scheduled'
+            blood_req.save()
+
+            BloodRequest.objects.filter(
+                request_group_id = blood_req.request_group_id,
+                status='pending'
+            ).exclude(id=blood_req.id).update(status='cancelled')
+
+            return Response({'data':BloodRequestSerializer(blood_req).data},status=status.HTTP_200_OK)
+        
 
 class DonorAccesptRequestAPIView(APIView):
     permission_classes = [IsAuthenticated]
