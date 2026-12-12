@@ -1,5 +1,5 @@
 from django.urls import path
-from account.views import DoctorRegisterAPIView,ChatbotAPIView,BulkBloodRequestAPIView,AcceptBloodRequestAPIView,ProfilePicAPIView,ActivateDoctorByHospitalAPIView,CheckAuthAPIView,DonorRegisterAPIView,PatientRegisterAPIView,LoginAPIView,ActivateAccountAPIView,ResetEmailConfirmAPIView,ResetPasswordAPIView,ChangePasswordAPIView,AdminDashboardAPIView,HospitalDashboardAPIView,BloodRequestListCreateAPIView,DonorAccesptRequestAPIView,HospitalSceduleRequestAPIView,DonorDashboardAPIView,PatientDashboardAPIView,DoctorDashboardAPIView
+from account.views import DoctorRegisterAPIView,ChatbotAPIView,VerifyCashWithPinAPIView,ConfirmPaymentAPIView,VerifyQRWithPinAPIView,BulkBloodRequestAPIView,AcceptBloodRequestAPIView,ProfilePicAPIView,ActivateDoctorByHospitalAPIView,CheckAuthAPIView,DonorRegisterAPIView,PatientRegisterAPIView,LoginAPIView,ActivateAccountAPIView,ResetEmailConfirmAPIView,ResetPasswordAPIView,ChangePasswordAPIView,AdminDashboardAPIView,HospitalDashboardAPIView,BloodRequestListCreateAPIView,DonorAcceptRequestAPIView,HospitalSceduleRequestAPIView,DonorDashboardAPIView,PatientDashboardAPIView,DoctorDashboardAPIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 app_name = 'account'
@@ -10,8 +10,8 @@ urlpatterns = [
     path('api/register/doctor/',DoctorRegisterAPIView.as_view(),name='doctor_register'),
     path('api/register/donor/',DonorRegisterAPIView.as_view(),name='donor_register'),
     path('api/register/patient/',PatientRegisterAPIView.as_view(),name='patient_register'),
-    path('api/activate/<str:uidb64>/<str:token>/',ActivateAccountAPIView.as_view(),name='activation_email'),
     path('api/activate/doctor/<int:doctor_id>/',ActivateDoctorByHospitalAPIView.as_view(),name='doctor_activate'),
+    path('api/activate/<str:uidb64>/<str:token>/',ActivateAccountAPIView.as_view(),name='activation_email'),
     path('api/login/',LoginAPIView.as_view(),name='login'),
     path('api/reset_password/',ResetPasswordAPIView.as_view(),name='reset_password'),
     path('api/reset_confirm/<str:uidb64>/<str:token>/',ResetEmailConfirmAPIView.as_view(),name='reset_confirm'),
@@ -26,10 +26,15 @@ urlpatterns = [
 
     # blood request
     path('api/blood_request/',BloodRequestListCreateAPIView.as_view(),name='blood_request'),
-    path('api/blood_request/<int:pk>/accept/',DonorAccesptRequestAPIView.as_view(),name='donor_accept_request'),
+    path('api/blood_request/<int:pk>/accept/',DonorAcceptRequestAPIView.as_view(),name='donor_accept_request'),
     path('api/blood_request/<int:pk>/schedule/',HospitalSceduleRequestAPIView.as_view(),name='hospital_schdule_request'),
     path('api/blood_request/bulk/',BulkBloodRequestAPIView.as_view(),name='bulk_blood_request'),
-    path('api/blood_request/<int:pk>/accept/',AcceptBloodRequestAPIView.as_view(),name='accept_blood_request'),
+    path('api/blood_request/<int:pk>/approve/',AcceptBloodRequestAPIView.as_view(),name='accept_blood_request'),
+    path('api/blood_request/<int:pk>/confirm_payment/',ConfirmPaymentAPIView.as_view(),name='confirm_payment'),
+    path('api/blood_request/verify_qr/',VerifyQRWithPinAPIView.as_view(),name='verify_qr'),
+    path('api/blood_request/<int:pk>/verify_cash/',VerifyCashWithPinAPIView.as_view(), name='verify_cash'),
+
+
 
     #auth token
     path('api/token/refresh/',TokenRefreshView.as_view(), name='token_refresh'),

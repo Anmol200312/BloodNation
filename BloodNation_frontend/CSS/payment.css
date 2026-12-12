@@ -1,0 +1,416 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    max-width: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background-image: linear-gradient(to right, rgb(165, 118, 165), purple);
+}
+
+header {
+    width: 100%;
+    height: 40px;
+    background-image: linear-gradient(to right, rgb(165, 118, 165), purple);
+    padding: 5px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+
+nav {
+    width: 100%;
+    font-family: 'Poppins', sans-serif;
+}
+
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 24px;
+    font-weight: 700;
+    text-decoration: none;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+}
+
+.logo span {
+    color: #f8a5c2;
+}
+
+
+.heart-icon {
+    color: red;
+    font-size: 18px;
+}
+
+#logoutPay {
+    width: 80px;
+    padding: 3px;
+    border-radius: 4px;
+    border: 1px solid rgb(121, 21, 21);
+    background-color: purple;
+    color: white;
+}
+
+#logoutPay:hover,
+#logoutPay:focus {
+    outline: none;
+    background-color: purple;
+    border-color: rgb(69, 69, 229);
+    box-shadow: 0 0 8px rgba(138, 43, 226, 0.5);
+}
+
+.navlist {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    list-style: none;
+    gap: 40px;
+}
+
+.navlist a {
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 15px;
+    font-weight: 600;
+    transition: 0.3s ease;
+}
+
+.navlist a:hover,
+.navlist a.active {
+    color: #f8a5c2;
+}
+
+header .logo:hover,
+header .logo.active {
+    color: #f8a5c2;
+}
+
+main {
+    width: 100%;
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    align-items: center;
+    justify-content: stretch;
+    padding: 0px 20px;
+    padding-bottom: 20px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: white;
+}
+
+hr {
+    width: 30%;
+    border: none;
+    height: 2px;
+    background-color: rgba(255, 255, 255, 0.5);
+    margin: 25px auto;
+    border-radius: 2px;
+}
+
+.paymentDiv {
+    width: calc(1500px - 20px);
+    margin-bottom: 20px;
+    padding: 20px;
+    border-radius: 8px;
+    font-size: large;
+    font-weight: bold;
+}
+
+#profilePay,
+#bloodStockPay,
+#requestPay {
+    display: flex;
+    flex-direction: column;
+}
+
+.selectDiv {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: transparent;
+    border: none;
+    padding: 10px;
+}
+
+.headingBottom {
+    grid-column: 2;
+    text-align: center;
+    font-size: x-large;
+    font-weight: bolder;
+    color: rgb(121, 21, 21);
+    margin-bottom: 0px;
+}
+
+.headingTop {
+    font-size: x-large;
+    text-align: center;
+    font-weight: bolder;
+    margin-bottom: 20px;
+    color: rgb(121, 21, 21);
+}
+
+.reqDivOne {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: 100%;
+    gap: 10px;
+}
+
+.modeDivOne {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 10px;
+}
+
+.appointmentDivOne {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 10px;
+}
+
+.reqDivTwo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+    border-radius: 8px;
+    background-color: white;
+    color: rgb(69, 69, 229);
+    border: 1px solid rgb(86, 86, 135);
+    transition: 0.3s ease;
+}
+
+.modeDivTwo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+}
+
+.appointmentDivTwo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+    transition: 0.3s ease;
+}
+
+#paymentHeading {
+    margin-bottom: 8px;
+    color: rgb(121, 21, 21);
+}
+
+#payment {
+    margin-top: 5px;
+    color: white;
+}
+
+#cashQR {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.downloadSlipBtn {
+    width: 100%;
+    border: 1px solid rgb(121, 21, 21);
+    border-radius: 4px;
+    outline: none;
+    background-color: #f8a5c2;
+    padding: 5px;
+    color: rgb(121, 21, 21);
+    font-weight: bold;
+    transition: 0.3s ease;
+}
+
+.downloadSlipBtn:active {
+    color: white;
+    background-color: green;
+    border: 1px solid blue;
+    transform: translateY(-3px) scale(1.0);
+}
+
+#onlineSubMethod {
+    width: 80%;
+    padding: 5px;
+    outline: none;
+    border: 1px solid blue;
+    border-radius: 4px;
+}
+
+#onlineSubMethod,
+#onlineSubMethod option {
+    color: rgb(69, 69, 229);
+    font-weight: 500;
+}
+
+
+.dynamic-pay-qr {
+    width: 500px;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s ease;
+}
+
+.dynamic-pay-qr img:hover {
+    transform: translateY(8px) scale(1.0);
+}
+
+#livePaymentQrImg,
+.qrCard img {
+    width: 200px !important;
+    height: 200px !important;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 5px solid white;
+    transition: 0.3s ease;
+}
+
+.qrCard img:hover {
+    transform: translateY(8px) scale(1.0);
+}
+
+.paymentsDiv {
+    width: 100%;
+    margin-bottom: 5px;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 30px;
+}
+
+.paySubmitBtn {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid rgb(121, 21, 21);
+    padding: 5px;
+    color: white;
+    font-weight: bold;
+    background-color: #f8a5c2;
+    transition: 0.3s ease;
+}
+
+.paySubmitBtn:active {
+    color: white;
+    background-color: green;
+    border: 1px solid blue;
+    transform: translateY(-3px) scale(1.0);
+}
+
+.cardDiv {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    margin-bottom: 5px;
+}
+
+.cardTwo {
+    width: 702px;
+    margin-bottom: 5px;
+    padding: 5px;
+    border: 1px solid blue;
+    outline: none;
+    border-radius: 4px;
+}
+
+#upiIdDiv {
+    width: 710px;
+    margin-bottom: 10px;
+}
+
+#upiId {
+    width: 709px;
+    padding: 5px;
+    border: 1px solid blue;
+    border-radius: 4px;
+    outline: none;
+}
+
+#modeOnlineBtn,
+#modeCashBtn {
+    width: 100%;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid rgb(121, 21, 21);
+    color: white;
+    background-color: #f8a5c2;
+    font-weight: 600;
+    font-size: medium;
+    transition: 0.3s ease;
+    cursor: pointer;
+}
+
+#modeOnlineBtn:active,
+#modeCashBtn:active {
+    border: 1px solid blue;
+    background-color: green;
+    transform: translateY(-8px) scale(1.0);
+}
+
+#cashDiv {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    margin-top: 10px;
+    color: rgb(121, 21, 21);
+}
+
+
+h4 {
+    text-align: center;
+    font-size: large;
+    font-weight: bold;
+    justify-content: center;
+    color: rgb(255, 255, 255);
+}
+
+h5 {
+    font-size: large;
+    font-weight: bold;
+    margin-bottom: 3px;
+    color: rgb(121, 21, 21);
+    transition: 0.3s ease;
+}
+
+h5:hover {
+    color: rgb(69, 69, 229);
+    transform: translateY(-8px) scale(1.03);
+}

@@ -10,7 +10,7 @@ class UserSerializer(ModelSerializer):
     hospital = serializers.SerializerMethodField()
     class Meta:
         model = User
-        fields = ['name','email','password','confirm_password','role','hospital','is_active']
+        fields = ['id','name','email','password','confirm_password','role','hospital','is_active']
         extra_kwargs = {'password':{'write_only':True},'role':{'read_only':True},'is_active':{'read_only':True}}
 
     def get_name(self,obj):
@@ -123,6 +123,16 @@ class BloodRequestSerializer(ModelSerializer):
         model = BloodRequest
         fields = '__all__'
 
+        read_only_fields = (
+            'patient',
+            'status',
+            'request_group_id',
+            'payment_status',
+            'qr_token',
+            'is_qr_used',
+            'created_at',
+        )
+
     def validate(self, attrs):
         donation_location = attrs.get('donation_location', getattr(self.instance, 'donation_location', 'hospital'))
         donor = attrs.get('accepted_by_donor', getattr(self.instance, 'accepted_by_donor', None))
@@ -135,19 +145,27 @@ class BloodRequestSerializer(ModelSerializer):
                 })
         return attrs
 
-class BulkRequestSerializer(serializers.Serializer):
-    hospital_ids = serializers.ListField(child=serializers.IntegerField(),
-    min_length=1,
-    max_length=5,
-    error_messages={
-        "min_length":"Please select atleast one hospital",
-        "max_length":"You can only select 5 hospitals"
-    })
-    blood_group_required = serializers.ChoiceField(choices=BLOOD_GROUPS)
-    units_required = serializers.IntegerField(min_value=1,default=1)
-    patient_delivery_date = serializers.DateTimeField(required=False,allow_null=True)
-    reason = serializers.CharField(required=False,allow_blank=True)
+class HospitalScheduleSerializer(serializers.Serializer):
+    hospital_id = serializers.IntegerField()
+    patient_delivery_date = serializers.DateTimeField()
 
+class HospitalDeliveryItemSerializer(serializers.Serializer):
+    hospital_id = serializers.IntegerField()
+    patient_delivery_date = serializers.DateTimeField()
+
+class BulkRequestSerializer(serializers.Serializer):
+    hospital = HospitalDeliveryItemSerializer(
+        many=True,
+        min_length=1,
+        max_length=5,
+        error_messages={
+            "min_length": "Please select atleast one hospital",
+            "max_length": "You can only select 5 hospitals"
+        }
+    )
+    blood_group_required = serializers.ChoiceField(choices=BLOOD_GROUPS)
+    units_required = serializers.IntegerField(min_value=1, default=1)
+    reason = serializers.CharField(required=False, allow_blank=True)
 
 class BloodStockSerializer(ModelSerializer):
     hospital_details = HospitalSerializer(source='hospital',read_only = True)

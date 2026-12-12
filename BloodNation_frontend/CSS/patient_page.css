@@ -142,7 +142,8 @@ hr {
 .proDivTwo:hover,
 .bloodDivTwo:hover,
 .reqDivTwo:hover,
-.handleDivTwo:hover {
+.handleDivTwo:hover,
+.draft-row:hover {
     border: 1px solid rgb(121, 21, 21);
     transform: translateY(-8px) scale(1.03);
 }
@@ -188,18 +189,213 @@ hr {
 
 .bloodDivOne {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     width: 100%;
     gap: 10px;
 }
 
 .reqDivOne {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     width: 100%;
     gap: 10px;
 }
 
+.draftWrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.upperDraftWrapper {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: 100%;
+    gap: 10px;
+}
+
+.sendBulkBar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    gap: 10px;
+}
+
+.bulkDiv {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 10px;
+    border-radius: 8px;
+    background-color: white;
+    color: rgb(69, 69, 229);
+    border: 1px solid rgb(86, 86, 135);
+    transition: 0.3s ease;
+}
+
+.bulkDiv:hover {
+    border: 1px solid rgb(121, 21, 21);
+    transform: translateY(-8px) scale(1.03);
+}
+
+.bulkDiv input {
+    margin: 4px 0px;
+    width: 80%;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgb(121, 21, 21);
+    background-color: white;
+    color: rgb(69, 69, 229);
+    outline: none;
+    transition: 0.3s ease;
+    padding-left: 6px;
+}
+
+.bulkDiv input:focus {
+    border: 1px solid rgb(69, 69, 229);
+    box-shadow: 0 0 8px rgba(138, 43, 226, 0.5);
+    transform: translateY(-2px) scale(1.0);
+}
+
+.side-date-form input {
+    border: 1px solid rgb(121, 21, 21);
+    background-color: white;
+    color: rgb(69, 69, 229);
+    outline: none;
+    transition: 0.3s ease;
+    padding: 4px;
+}
+
+.bulkButton {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+}
+
+#sendBulkRequestBtn {
+    width: 100%;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid rgb(69, 69, 229);
+    background-color: white;
+    color: rgb(121, 21, 21);
+    font-weight: 600;
+    font-size: medium;
+    transition: 0.3s ease;
+    cursor: pointer;
+}
+
+.qr-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.qrDivOne {
+    margin-top: 5px;
+    width: 100%;
+}
+
+.qrDivTwo {
+    width: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+#qr-image {
+    border: 4px solid white;
+    outline: none;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    transition: 0.3s ease;
+}
+
+#qr-image:hover {
+    transform: translateY(8px) scale(1.0);
+}
+
+#sendBulkRequestBtn.selected {
+    border: 1px solid green;
+    color: green;
+    transform: translateY(-8px) scale(1.0);
+}
+
+.draft-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding-right: 10px;
+    border-radius: 8px;
+    background-color: white;
+    color: rgb(69, 69, 229);
+    border: 1px solid rgb(86, 86, 135);
+    transition: 0.3s ease;
+}
+
+.remove-draft-btn {
+    color: rgb(69, 69, 229);
+    border: none;
+    outline: none;
+    box-shadow: none;
+    background-color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 1px;
+    margin-top: 1px;
+}
+
+.remove-draft-btn:hover {
+    color: green;
+}
+
+.side-date-form {
+    width: 100%;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+
+.save-date-btn {
+    background-color: #f8a5c2;
+    border: 1px solid rgb(121, 21, 21);
+    border-radius: 2px;
+    padding: 3px;
+    color: rgb(121, 21, 21);
+    outline: none;
+    width: 50px;
+}
+
+.draft-hospital-info {
+    width: 100%;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+}
 
 h4 {
     text-align: center;
@@ -250,6 +446,36 @@ h5:hover {
     color: rgb(69, 69, 229);
     border: 1px solid rgb(86, 86, 135);
     transition: 0.3s ease;
+}
+
+.selectButtonDiv {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 3px;
+    border: none;
+}
+
+.selectButton {
+    width: 100%;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid rgb(69, 69, 229);
+    background-color: white;
+    color: rgb(121, 21, 21);
+    font-weight: 600;
+    font-size: medium;
+    transition: 0.3s ease;
+    cursor: pointer;
+}
+
+.selectButton.selected {
+    border: 1px solid green;
+    color: green;
+    transform: translateY(-8px) scale(1.0);
 }
 
 .reqDivTwo {

@@ -29,14 +29,22 @@ const inputReq = document.getElementById('inputReq');
 
 function renderDoctors(data) {
     if (Array.isArray(data) && data.length > 0) {
-        doctors.innerHTML = data.map(doc => `
+        doctors.innerHTML = data.map(doc => {
+            const isActive = doc.user?.is_active;
+            return `
             <h4>${doc.name}</h4>
             <div class="docDivOne">
                 <div class="docDivTwo"><h5>Email</h5>${doc.email}</div>
                 <div class="docDivTwo"><h5>Specialization</h5>${doc.specialization}</div>
                 <div class="docDivTwo"><h5>License Number</h5>${doc.license_number}</div>
                 <div class="docDivTwo"><h5>Blood Group</h5>${doc.current_blood_group || 'N/A'}</div> 
-            </div>`
+                <div class="docDivTwo"><h5>Approvement</h5>
+                    ${isActive
+                    ? `<span style="color: green; font-weight: bold;">Active / Accepted</span>`
+                    : `<button class="acceptBtn" onclick="activateDoctor(${doc.user.id})">Accept</button>`
+                }
+                </div>
+            </div>`}
         ).join('');
     } else {
         doctors.innerHTML = "<h4>No Doctor is registered yet</h4>";
@@ -97,11 +105,16 @@ function renderBloodRequests(data) {
             <h4>${req.blood_group_required}</h4>
             <div class="reqDivOne">
                 <div class="reqDivTwo"><h5>Units</h5>${req.units_required}</div>
-                <div class="reqDivTwo"><h5>Patient Name</h5>${req.patient?.name || 'N/A'}</div>
-                <div class="reqDivTwo"><h5>Assigned Doctor</h5>${req.assigned_doctor?.name || 'Not Assigned'}</div>
-                <div class="reqDivTwo"><h5>Donor Name</h5>${req.accepted_by_donor?.name || 'Not Accepted Yet'}</div>
+                <div class="reqDivTwo"><h5>Patient Name</h5>${req.patient_details?.name || 'N/A'}</div>
+                <div class="reqDivTwo"><h5>Assigned Doctor</h5>${req.doctor_details?.name || 'Not Assigned'}</div>
+                <div class="reqDivTwo"><h5>Donor Name</h5>${req.donor_details?.name || 'Not Accepted Yet'}</div>
                 <div class="reqDivTwo"><h5>Donation Location</h5>${req.donation_location || 'N/A'}</div>
-                <div class="reqDivTwo"><h5>Status</h5>${req.status}</div>
+                <div class="reqDivTwo"><h5>Status</h5>${req.status === 'pending' ? `
+    <div class="reqDivTwo">
+        <h5>Action</h5>
+        <button class="acceptBtn" onclick="acceptRequestByHospital(${req.id})">Accept Request</button>
+    </div>
+` : ''}</div>
             </div>`
         ).join('');
     } else {
@@ -109,7 +122,7 @@ function renderBloodRequests(data) {
     }
 }
 
-// --- 2. Search Filter Event Listeners ---
+
 inputDoc?.addEventListener('input', (e) => {
     let value = e.target.value.toLowerCase().trim();
     let filteredData = allDoctors.filter(doc =>
@@ -217,5 +230,54 @@ async function loadDashboard() {
         alert("Connection lost with server");
     }
 }
+
+async function activateDoctor(doctorId) {
+    try {
+        const response = await authFetch(`/api/activate/doctor/${doctorId}/`, {
+            method: "POST",
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.status === 200) {
+            alert("Doctor activated successfully");
+            loadDashboard();
+        }
+        else {
+            alert("Failed to activate doctor");
+        }
+    }
+    catch (error) {
+        console.log(error);
+        alert("Server error while connecting with doctor")
+    }
+}
+
+async function acceptRequestByHospital(requestId) {
+    try {
+        const response = await authFetch(`/api/blood_request/${requestId}/approve/`, {
+            method: "POST",
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert("Blood request accepted and scheduled!");
+            loadDashboard();
+        } else {
+            alert(result.message || result.detail || "Failed to accept request");
+        }
+    } catch (error) {
+        console.log(error);
+        alert("Server error while accepting request");
+    }
+}
+
 
 loadDashboard();

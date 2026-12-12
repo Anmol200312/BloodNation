@@ -98,7 +98,7 @@ class PatientRegisterAPIView(APIView):
 class ActivateDoctorByHospitalAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def patch(self,request,doctor_id):
+    def post(self,request,doctor_id):
         if request.user.role != 'hospital':
             return Response({"message": "Only Hospital can activate doctors"}, status=status.HTTP_403_FORBIDDEN)
 
@@ -419,9 +419,9 @@ class DonorDashboardAPIView(APIView):
 
         donor = request.user.donor_profile
         matching_requests = BloodRequest.objects.filter(
-            blood_group_required = donor.blood_group,
-            status = 'approved',
-            accepted_by_donor__isnull = True
+        blood_group_required=donor.blood_group,
+        status__in=['approved', 'scheduled'],
+        accepted_by_donor__isnull=True
         ).order_by('-created_at')
 
         data = {
@@ -471,26 +471,28 @@ class BulkBloodRequestAPIView(APIView):
         serializer = BulkRequestSerializer(data=request.data)
         if serializer.is_valid():
            data = serializer.validated_data
-           hospital_ids = data['hospital_ids']
+           hospitals_list = data['hospital']
 
-           valid_hospitals = Hospital.objects.filter(id__in=hospital_ids)
-           if valid_hospitals.count() != len(set(hospital_ids)):
-               return Response({'message':"One the selected hospitals is not valid"},status=status.HTTP_400_BAD_REQUEST)
-           
+           hospital_ids = [item['hospital_id'] for item in hospitals_list]
+           valid_hospitals = {h.id: h for h in Hospital.objects.filter(id__in=hospital_ids)}
+
+           if len(valid_hospitals) != len(set(hospital_ids)):
+                return Response({'message': "One of the selected hospitals is not valid"}, status=status.HTTP_400_BAD_REQUEST)
+
            group_id = uuid.uuid4()
            created_requests = []
 
-           for hospital in valid_hospitals:
-               req = BloodRequest.objects.create(
+           for item in hospitals_list:
+                hospital_obj = valid_hospitals[item['hospital_id']]
+                req = BloodRequest.objects.create(
                     patient=request.user.patient_profile,
-                    hospital=hospital,
+                    hospital=hospital_obj,
                     blood_group_required=data['blood_group_required'],
                     units_required=data['units_required'],
-                    patient_delivery_date=data.get('patient_delivery_date'),
+                    patient_delivery_date=item['patient_delivery_date'],
                     reason=data.get('reason', ''),
-                    request_group_id=group_id
-               )
-               created_requests.append(req)
+                    request_group_id=group_id)
+                created_requests.append(req)
 
            response_serializer = BloodRequestSerializer(created_requests,many=True)
            return Response(response_serializer.data,status=status.HTTP_201_CREATED)
@@ -516,9 +518,12 @@ class AcceptBloodRequestAPIView(APIView):
             if blood_req.hospital != user_hospital:
                 return Response({'message':"You cannot accept other hospital request"},status=status.HTTP_403_FORBIDDEN)
 
-            if blood_req.status != 'pending':
+            if blood_req.assigned_doctor is not None:
                 return Response({'message':"This request is not available, other hospital has accepted it"},status=status.HTTP_400_BAD_REQUEST)
 
+            if request.user.role == 'doctor':
+                blood_req.assigned_doctor = request.user.doctor_profile
+            
             blood_req.status = 'scheduled'
             blood_req.save()
 
@@ -530,7 +535,7 @@ class AcceptBloodRequestAPIView(APIView):
             return Response({'data':BloodRequestSerializer(blood_req).data},status=status.HTTP_200_OK)
         
 
-class DonorAccesptRequestAPIView(APIView):
+class DonorAcceptRequestAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self,request,pk):
@@ -623,6 +628,98 @@ class ProfilePicAPIView(APIView):
             return Response({'message':"Pic is updated",'profile_pic':pic_url},status=status.HTTP_200_OK)
 
         return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+
+class ConfirmPaymentAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request,pk):
+        if request.user.role != 'patient':
+            return Response({'message':"Only patient is allowed to confirm payment"},status=status.HTTP_403_FORBIDDEN)
+
+        blood_req = get_object_or_404(BloodRequest,pk=pk,patient=request.user.patient_profile)
+        method = request.data.get('payment_method')
+
+        if method not in ['online','cash']:
+            return Response({'message':"Invalid payment method, choose online or cash"},status=status.HTTP_400_BAD_REQUEST)
+
+        if blood_req.status != 'scheduled':
+            return Response({'message':"Payment can be initialized only when blood request is scheduled"},status=status.HTTP_400_BAD_REQUEST)
+
+        blood_req.payment_method = method
+        if method == 'online':
+            blood_req.payment_status = 'paid'
+        else:
+            blood_req.payment_status = 'unpaid'
+
+        blood_req.save()
+
+        return Response({'message':f"Payment method set to {method}",'data':BloodRequestSerializer(blood_req).data},status=status.HTTP_200_OK)
+
+
+class VerifyCashWithPinAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request,pk):
+        entered_pin = request.data.get('pin')
+
+        if not entered_pin:
+            return Response({'access':"False",'message':"Hospital PIN is required"},status=status.HTTP_403_FORBIDDEN)
+
+        blood_req = get_object_or_404(BloodRequest,pk=pk)
+
+        if blood_req.payment_method != 'cash':
+            return Response({'access':False,'message':"Only Cash payment request is allowed"},status=status.HTTP_400_BAD_REQUEST)
+
+        if blood_req.hospital.reception_pin != str(entered_pin):
+            return Response({'access':False,'message':"Invalid PIN"},status=status.HTTP_403_FORBIDDEN)
+
+        blood_req.payment_status = 'paid'
+        blood_req.save()
+
+        return Response({
+            'access':True,
+            'message':"Cash Payment is verified, Patient QR code is now active",
+            'data':BloodRequestSerializer(blood_req).data
+        },status=status.HTTP_200_OK)
+
+        
+
+
+class VerifyQRWithPinAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request):
+        qr_token = request.data.get('qr_token')
+        entered_pin = request.data.get('pin')
+
+        if not qr_token or not entered_pin:
+            return Response({'access':False,'message':"Hospital PIN is required"},status=status.HTTP_403_FORBIDDEN)
+
+        blood_req = get_object_or_404(BloodRequest,qr_token=qr_token)
+
+        if blood_req.hospital.reception_pin != str(entered_pin):
+            return Response({'access':False,'message':"Invalid PIN"},status=status.HTTP_403_FORBIDDEN)
+
+        if blood_req.payment_status != 'paid':
+            return Response({'access':False,'message':"Access Denied!, Payment is unpaid"},status=status.HTTP_403_FORBIDDEN)
+
+        if blood_req.is_qr_used:
+            return Response({'access':False,'message':"This QR is already been used"},status=status.HTTP_400_BAD_REQUEST)
+
+        blood_req.is_qr_used = True
+        blood_req.save()
+
+        return Response({
+            "access": True,
+            "message": "Access Granted! Payment Verified.",
+            "patient_name": blood_req.patient.name,
+            "blood_group": blood_req.blood_group_required,
+            "units": blood_req.units_required,
+            "delivery_date": blood_req.patient_delivery_date
+        }, status=status.HTTP_200_OK)
+
+        
 
 
 class ChatbotAPIView(APIView):

@@ -143,7 +143,7 @@ hr {
 .proDivTwo:hover,
 .bloodDivTwo:hover,
 .reqDivTwo:hover,
-.handleDivTwo:hover {
+.handDivTwo:hover {
     border: 1px solid rgb(121, 21, 21);
     transform: translateY(-8px) scale(1.03);
 }
@@ -207,12 +207,12 @@ hr {
 
 .reqDivOne {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     width: 100%;
     gap: 10px;
 }
 
-.handleDivOne {
+.handDivOne {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     width: 100%;
@@ -285,7 +285,7 @@ h5:hover {
     transition: 0.3s ease;
 }
 
-.handleDivTwo {
+.handDivTwo {
     display: flex;
     flex-direction: column;
     align-items: center;

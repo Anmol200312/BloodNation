@@ -87,6 +87,8 @@ class Hospital(models.Model):
     contact_number = models.CharField(max_length=15)
     is_verified = models.BooleanField(default=False) 
 
+    reception_pin = models.CharField(max_length=6,default='0987')
+
     def __str__(self):
         return f"{self.name} ({self.city})"
 
@@ -165,6 +167,16 @@ class BloodRequest(models.Model):
         ('hospital', 'At Hospital'),
         ('home', 'Home Collection'),
     )
+
+    PAYMENT_METHOD_CHOICES = (
+        ('online','Online Payment'),
+        ('cash','Pay at Hospital')
+    )
+
+    PAYMENT_STATUS_CHOICES = (
+        ('unpaid','Unpaid'),
+        ('paid','Completed')
+    )
     
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='blood_requests')
     hospital = models.ForeignKey(Hospital, on_delete=models.CASCADE,related_name='blood_request')
@@ -182,6 +194,10 @@ class BloodRequest(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     request_group_id = models.UUIDField(default=uuid.uuid4,editable=False)
+    payment_method = models.CharField(max_length=10, choices=PAYMENT_METHOD_CHOICES, null=True, blank=True)
+    payment_status = models.CharField(max_length=10, choices=PAYMENT_STATUS_CHOICES, default='unpaid')
+    qr_token = models.UUIDField(default=uuid.uuid4,unique=True,editable=False)
+    is_qr_used = models.BooleanField(default=False)
 
     def save(self,*args,**kwargs):
         if self.donation_location == 'home' and not self.donor_home_address and self.accepted_by_donor:
