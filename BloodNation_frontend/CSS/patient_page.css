@@ -141,6 +141,7 @@ hr {
 
 .proDivTwo:hover,
 .bloodDivTwo:hover,
+#profileDiv:hover,
 .reqDivTwo:hover,
 .handleDivTwo:hover,
 .draft-row:hover {
@@ -557,4 +558,67 @@ h5:hover {
     justify-content: center;
     align-items: center;
     overflow: hidden;
+}
+
+
+#profileDiv img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#profileContainer {
+    display: flex;
+    width: 240px;
+    min-height: 200px;
+    height: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    border: 1px solid purple;
+    background-color: #f8a5c2;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+#closePic {
+    width: 100%;
+    height: 22px;
+    text-align: end;
+    color: purple;
+    border-bottom: 1px solid purple;
+    cursor: pointer;
+    padding-right: 7px;
+    font-size: large;
+}
+
+#profileForm {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    min-height: 180px;
+    height: auto;
+    color: purple;
+}
+
+#picButton {
+    width: 100%;
+    border: none;
+    border-top: 1px solid purple;
+    border-radius: 4px;
+    height: 20px;
+    font: purple;
+    color: purple;
+    cursor: pointer;
+}
+
+#profileInput {
+    width: 100%;
+}
+
+.cropper-view-box,
+.cropper-face {
+    border-radius: 50%;
 }

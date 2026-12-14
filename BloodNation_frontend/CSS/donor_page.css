@@ -99,7 +99,7 @@ header .logo.active {
 main {
     width: 100%;
     display: grid;
-    grid-template-rows: repeat(3, auto);
+    grid-template-rows: repeat(4, auto);
     align-items: center;
     justify-content: stretch;
     padding: 0px 20px;
@@ -129,6 +129,25 @@ hr {
     color: rgb(121, 21, 21);
 }
 
+.assignedDiv {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.assignedDiv ul {
+    list-style: none;
+    color: white;
+}
+
+.van-track-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: x-large;
+}
+
 .donorDiv {
     width: calc(1500px - 20px);
     margin-bottom: 20px;
@@ -138,50 +157,25 @@ hr {
     font-weight: bold;
 }
 
-
-
-.proDivTwo:hover,
-.reqDivTwo:hover,
-.myDivTwo:hover {
-    border: 1px solid rgb(121, 21, 21);
-    transform: translateY(-8px) scale(1.03);
-}
-
-
-#profileDon,
-#matchDon,
-#donationDon {
+.locationDivTop {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 15px;
 }
 
-#matchDon,
-#donationDon {
-    max-height: 300px;
-    overflow-y: auto;
-    overflow-x: hidden;
+.vanDivOne {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
 }
 
-#matchDon::-webkit-scrollbar,
-#donationDon::-webkit-scrollbar {
-    width: 8px;
-}
-
-#matchDon::-webkit-scrollbar-track,
-#donationDon::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 10px;
-}
-
-#matchDon::-webkit-scrollbar-thumb,
-#donationDon::-webkit-scrollbar-thumb {
-    background: rgb(121, 21, 21);
-    border-radius: 10px;
-}
-
-#matchDon::-webkit-scrollbar-thumb:hover,
-#donationDon::-webkit-scrollbar-thumb:hover {
-    background: #f8a5c2;
+.locationDivOne {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    gap: 10px;
 }
 
 .proDivOne {
@@ -193,16 +187,59 @@ hr {
 
 .reqDivOne {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     width: 100%;
     gap: 10px;
 }
 
 .myDivOne {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     width: 100%;
     gap: 10px;
+}
+
+.qrDivOne {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 10px;
+}
+
+.donor-qr-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.donor-qr-section img {
+    border: 4px solid white;
+    border-radius: 4px;
+    transition: 0.3s ease;
+}
+
+.donor-qr-section img:hover {
+    transform: translateY(-6px) scale(1.0);
+}
+
+.donor-qr-button {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.downloadSlipBtn {
+    width: 70%;
+    border: 1px solid rgb(121, 21, 21);
+    background-color: rgb(121, 21, 21);
+    color: white;
+    padding: 8px;
+    border-radius: 4px;
+    outline: none;
+    font-size: medium;
+    transition: 0.3s ease;
 }
 
 h4 {
@@ -223,6 +260,15 @@ h5 {
 
 h5:hover {
     color: rgb(69, 69, 229);
+    transform: translateY(-8px) scale(1.03);
+}
+
+.proDivTwo:hover,
+#profileDiv:hover,
+.reqDivTwo:hover,
+.myDivTwo:hover,
+.locationDivTwo:hover {
+    border: 1px solid rgb(121, 21, 21);
     transform: translateY(-8px) scale(1.03);
 }
 
@@ -256,6 +302,34 @@ h5:hover {
     transition: 0.3s ease;
 }
 
+.reqButtonTwo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+}
+
+.accept-req-btn {
+    width: 100%;
+    padding: 5px;
+    background-color: #f8a5c2;
+    border: 1px solid rgb(121, 21, 21);
+    color: rgb(121, 21, 21);
+    transition: 0.3s ease;
+    border-radius: 4px;
+    outline: none;
+}
+
+.accept-req-btn:active {
+    border: 1px solid blue;
+    background-color: green;
+    color: white;
+    transform: translateY(-3px) scale(1.0);
+}
+
 .myDivTwo {
     display: flex;
     flex-direction: column;
@@ -271,6 +345,20 @@ h5:hover {
     transition: 0.3s ease;
 }
 
+.locationDivTwo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+    border-radius: 8px;
+    background-color: white;
+    color: rgb(69, 69, 229);
+    border: 1px solid rgb(86, 86, 135);
+    transition: 0.3s ease;
+}
 
 .selectDiv {
     width: 100%;
@@ -281,17 +369,6 @@ h5:hover {
     border: none;
     padding: 10px;
 }
-
-
-.headingBottom {
-    grid-column: 2;
-    text-align: center;
-    font-size: x-large;
-    font-weight: bolder;
-    color: rgb(121, 21, 21);
-    margin-bottom: 0px;
-}
-
 
 .inputDiv {
     grid-column: 3;
@@ -314,10 +391,16 @@ h5:hover {
 
 .inputDiv input:focus {
     border: 1px solid rgb(69, 69, 229);
-    box-shadow: 0 0 8px rgba(138, 43, 226, 0.5);
     transform: translateY(-7px) scale(1.0);
 }
 
+.headingBottom {
+    text-align: center;
+    font-size: x-large;
+    font-weight: bolder;
+    color: rgb(121, 21, 21);
+    margin-bottom: 0px;
+}
 
 .picDiv {
     width: 100%;
@@ -336,4 +419,227 @@ h5:hover {
     justify-content: center;
     align-items: center;
     overflow: hidden;
+}
+
+.modeDivOne {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+}
+
+.mode-btn-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.modeDivTwo {
+    flex: 1;
+    min-width: 100px;
+}
+
+.mode-btn {
+    width: 100%;
+    padding: 6px;
+    border: 1px solid rgb(121, 21, 21);
+    outline: none;
+    border-radius: 8px;
+    background: #f8a5c2;
+    color: rgb(121, 21, 21);
+    font-size: medium;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.mode-btn:active {
+    border: 1px solid blue;
+    background-color: green;
+    color: white;
+    transform: translateY(-8px) scale(1.0);
+}
+
+.home-inputs-box {
+    width: 100%;
+    padding: 10px 0px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.clinical-notice {
+    padding-left: 10px;
+    border-radius: 6px;
+    color: white;
+    font-size: large;
+    margin-bottom: 10px;
+
+}
+
+.modeInputDiv {
+    width: 100;
+    display: flex;
+    align-items: flex-start;
+}
+
+#modeInputTwo {
+    padding: 3px;
+}
+
+.mode-input-row {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    align-items: center;
+}
+
+.mode-input-row label {
+    font-size: medium;
+    font-weight: bold;
+    color: white;
+}
+
+.mode-input-row input,
+.mode-input-row textarea {
+    width: 300px;
+    padding: 5px;
+    border: 1px solid blue;
+    border-radius: 4px;
+    outline: none;
+    transition: 0.3s ease;
+}
+
+#givenAddress {
+    color: white;
+}
+
+.mode-input-row input:focus,
+.mode-input-row text:focus {
+    border: 1px solid rgb(121, 21, 21);
+    transform: translateY(-3px) scale(1.0);
+}
+
+.mode-submit-row {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.confirm-donation-btn {
+    width: 40%;
+    padding: 8px;
+    background: rgb(121, 21, 21);
+    color: white;
+    border: 1px solid rgb(121, 21, 21);
+    border-radius: 4px;
+    font-size: medium;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+#confirmButtonDiv {
+    display: flex;
+    justify-content: center;
+}
+
+.confirm-donation-btn:hover {
+    background: white;
+    border: 1px solid blue;
+    color: blue;
+}
+
+.van-status-pill {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e40af;
+    font-size: medium;
+}
+
+.van-status-pill.dispatched {
+    color: #92400e;
+}
+
+.van-status-pill.arrived {
+    color: #166534;
+}
+
+.van-arrived-highlight {
+    color: #15803d;
+    font-weight: 700;
+}
+
+.picDiv {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+}
+
+
+#profileDiv img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#profileContainer {
+    display: flex;
+    width: 240px;
+    min-height: 200px;
+    height: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    border: 1px solid purple;
+    background-color: #f8a5c2;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+#closePic {
+    width: 100%;
+    height: 22px;
+    text-align: end;
+    color: purple;
+    border-bottom: 1px solid purple;
+    cursor: pointer;
+    padding-right: 7px;
+    font-size: large;
+}
+
+#profileForm {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    min-height: 180px;
+    height: auto;
+    color: purple;
+}
+
+#picButton {
+    width: 100%;
+    border: none;
+    border-top: 1px solid purple;
+    border-radius: 4px;
+    height: 20px;
+    font: purple;
+    color: purple;
+    cursor: pointer;
+}
+
+#profileInput {
+    width: 100%;
+}
+
+.cropper-view-box,
+.cropper-face {
+    border-radius: 50%;
 }

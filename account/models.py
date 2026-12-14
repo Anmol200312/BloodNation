@@ -1,6 +1,7 @@
 from django.db import models
 import uuid
 from django.contrib.auth.models import BaseUserManager,AbstractBaseUser,PermissionsMixin
+from decimal import Decimal
 
 class UserManager(BaseUserManager):
     def create_user(self,email,password=None,**extrafields):
@@ -89,8 +90,54 @@ class Hospital(models.Model):
 
     reception_pin = models.CharField(max_length=6,default='0987')
 
+    testing_and_processing_fee = models.DecimalField(max_digits=8, decimal_places=2, default=750.00)
+    storage_and_handling_fee = models.DecimalField(max_digits=8, decimal_places=2, default=100.00)
+    logistics_travel_charge = models.DecimalField(max_digits=8, decimal_places=2, default=100.00)
+    gst_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=5.00) # e.g. 5% ya 0% (healthcare exemptions ke hisaab se)
+
+    @property
+    def base_unit_charge(self):
+        return (
+            self.testing_and_processing_fee +
+            self.storage_and_handling_fee +
+            self.logistics_travel_charge
+        )
+
+    @property
+    def gst_amount_per_unit(self):
+        return round((self.base_unit_charge * self.gst_percentage) / Decimal('100.00'), 2)
+
+    @property
+    def per_unit_charge(self):
+        return self.base_unit_charge + self.gst_amount_per_unit
+
     def __str__(self):
         return f"{self.name} ({self.city})"
+
+class BloodMobileVan(models.Model):
+    TRACKING_STATUS = (
+        ('scheduled', 'Van Scheduled'),
+        ('dispatched', 'Van Dispatched'),
+        ('arrived', 'Arrived Outside Location'),
+        ('completed', 'Collection Completed'),
+    )
+    hospital = models.ForeignKey(Hospital, on_delete=models.CASCADE, related_name='mobile_vans')
+    van_number = models.CharField(max_length=25)
+    area_pincode = models.CharField(max_length=10)
+    dispatch_date = models.DateTimeField()
+    # Staff format: [{"name": "Dr. Amit", "post": "Medical Officer"}, {"name": "Riya", "post": "Phlebotomist"}]
+    staff_details = models.JSONField(default=list)
+    estimated_arrival_minutes = models.PositiveIntegerField(default=20)
+    
+    # Future WebSocket Live Tracking 
+    current_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    current_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    tracking_status = models.CharField(max_length=20, choices=TRACKING_STATUS, default='scheduled')
+    last_location_updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.van_number} (Area: {self.area_pincode})"
+
 
 class AdminProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='admin_profile')
@@ -192,12 +239,15 @@ class BloodRequest(models.Model):
     assigned_doctor = models.ForeignKey(Doctor,on_delete=models.SET_NULL,null=True,blank=True,related_name='assigned_blood_requests')
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
-
+    donor_pincode = models.CharField(max_length=10, null=True, blank=True)
+    assigned_van = models.ForeignKey(BloodMobileVan, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_requests')
     request_group_id = models.UUIDField(default=uuid.uuid4,editable=False)
     payment_method = models.CharField(max_length=10, choices=PAYMENT_METHOD_CHOICES, null=True, blank=True)
     payment_status = models.CharField(max_length=10, choices=PAYMENT_STATUS_CHOICES, default='unpaid')
     qr_token = models.UUIDField(default=uuid.uuid4,unique=True,editable=False)
     is_qr_used = models.BooleanField(default=False)
+    donor_qr_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    is_donor_qr_used = models.BooleanField(default=False)
 
     def save(self,*args,**kwargs):
         if self.donation_location == 'home' and not self.donor_home_address and self.accepted_by_donor:
@@ -229,6 +279,10 @@ class BloodDonation(models.Model):
     scheduled_date = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
+    donor_pincode = models.CharField(max_length=10, null=True, blank=True)
+    assigned_van = models.ForeignKey(BloodMobileVan, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_donations')
+    donor_qr_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    is_donor_qr_used = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         if self.donation_location == 'home' and not self.donor_home_address and self.donor:
@@ -238,4 +292,21 @@ class BloodDonation(models.Model):
     def __str__(self):
         return f"Donation by {self.donor.name} at {self.hospital.name} ({self.status})"
 
+class DonorScreeningSummary(models.Model):
+    donor = models.ForeignKey(Donor, on_delete=models.CASCADE, related_name='screening_summaries')
+    blood_request = models.OneToOneField(BloodRequest, on_delete=models.CASCADE, null=True, blank=True, related_name='screening_summary')
+    blood_donation = models.OneToOneField(BloodDonation, on_delete=models.CASCADE, null=True, blank=True, related_name='screening_summary')
+    
+    hemoglobin_level = models.CharField(max_length=20) 
+    blood_pressure = models.CharField(max_length=20)   
+    blood_group = models.CharField(max_length=3, choices=BLOOD_GROUPS)
+    transfusion_readiness = models.CharField(max_length=50, default="Eligible & Ready")
+    
 
+    counseling_protocol_note = models.TextField(
+        default="Vitals normal and fit for donation. Sensitive infectious disease screening results are strictly protected under confidential medical counseling protocols."
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Wellness Summary - {self.donor.name} ({self.created_at.date()})"

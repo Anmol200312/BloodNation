@@ -3,6 +3,7 @@ const donors = document.getElementById('donorHos');
 const patients = document.getElementById('patientHos');
 const bloodStocks = document.getElementById('bloodHos');
 const bloodRequests = document.getElementById('requestHos');
+const vanBox = document.getElementById('vanHos');
 const heading = document.querySelector('h2');
 
 const totalDoc = document.getElementById('totalDoc');
@@ -101,21 +102,24 @@ function renderBloodStocks(data) {
 
 function renderBloodRequests(data) {
     if (Array.isArray(data) && data.length > 0) {
-        bloodRequests.innerHTML = data.map(req => `
+        bloodRequests.innerHTML = data.map(req => {
+            const isPending = req.status === 'pending';
+            return `
             <h4>${req.blood_group_required}</h4>
             <div class="reqDivOne">
                 <div class="reqDivTwo"><h5>Units</h5>${req.units_required}</div>
                 <div class="reqDivTwo"><h5>Patient Name</h5>${req.patient_details?.name || 'N/A'}</div>
                 <div class="reqDivTwo"><h5>Assigned Doctor</h5>${req.doctor_details?.name || 'Not Assigned'}</div>
                 <div class="reqDivTwo"><h5>Donor Name</h5>${req.donor_details?.name || 'Not Accepted Yet'}</div>
-                <div class="reqDivTwo"><h5>Donation Location</h5>${req.donation_location || 'N/A'}</div>
-                <div class="reqDivTwo"><h5>Status</h5>${req.status === 'pending' ? `
-    <div class="reqDivTwo">
-        <h5>Action</h5>
-        <button class="acceptBtn" onclick="acceptRequestByHospital(${req.id})">Accept Request</button>
-    </div>
-` : ''}</div>
-            </div>`
+                <div class="reqDivTwo"><h5>Donation Location</h5>${req.donation_location.toUpperCase() || 'N/A'}</div>
+                    ${isPending ? `
+                        <div class="reqButtonTwo">
+                            <button class="acceptBtn" onclick="acceptRequestByHospital(${req.id})">Accept Request</button>
+                        </div>
+                    ` : `<div class="reqDivTwo">
+                            <h5>Request Status</h5><p>Accepted<p>
+                        </div>`}</div>
+            </div>`}
         ).join('');
     } else {
         bloodRequests.innerHTML = "<h4>No Blood Request is registered yet</h4>";
@@ -221,6 +225,7 @@ async function loadDashboard() {
             renderPatients(allPatients);
             renderBloodStocks(allBloodStocks);
             renderBloodRequests(allBloodRequests);
+            renderVanBox(result.blood_requests);
         } else if (response.status === 401 || response.status === 403) {
             alert(result.message);
             logoutUser();
@@ -230,6 +235,7 @@ async function loadDashboard() {
         alert("Connection lost with server");
     }
 }
+
 
 async function activateDoctor(doctorId) {
     try {
@@ -279,5 +285,159 @@ async function acceptRequestByHospital(requestId) {
     }
 }
 
+function renderVanBox(bloodRequests) {
+    if (!vanBox) return;
+
+    // Sirf wahi home requests filter karein jo donor ne accept kar li hain, van assign nahi hui hai, aur pool eligible hai
+    const eligibleHomeReqs = (Array.isArray(bloodRequests) ? bloodRequests : []).filter(req =>
+        req.donation_location === 'home' &&
+        req.accepted_by_donor !== null &&
+        req.assigned_van === null &&
+        req.area_pool_status?.is_van_eligible === true
+    );
+
+    if (eligibleHomeReqs.length === 0) {
+        vanBox.innerHTML = `<div class="van-empty-msg"><h4>No area is currently ready for Blood Mobile Van dispatch.</h4></div>`;
+        return;
+    }
+
+    // Pincode ke hisaab se requests group karein (taaki ek pincode ke saare addresses ek saath dikhein)
+    const groupedByPincode = {};
+    eligibleHomeReqs.forEach(req => {
+        const pin = req.donor_pincode || 'Unknown';
+        if (!groupedByPincode[pin]) {
+            groupedByPincode[pin] = [];
+        }
+        groupedByPincode[pin].push(req);
+    });
+
+    vanBox.innerHTML = Object.entries(groupedByPincode).map(([pincode, reqs]) => {
+        const addressListHtml = reqs.map((r, index) => {
+            const donorName = r.donor_details?.name || `Donor #${r.accepted_by_donor}`;
+            const address = r.donor_home_address || r.donor_details?.address || 'Address not provided';
+            return `
+                <li>
+                    <strong>${index + 1}. ${donorName}</strong> (${r.blood_group_required})<br>
+                    <span>${address}</span>
+                </li>
+            `;
+        }).join('');
+
+        return `
+            <div class="van-assign-card">
+                <!-- Top H4 Heading -->
+                <h4>Area Pincode: ${pincode} (${reqs.length} Home Requests Ready)</h4>
+
+                <!-- Middle Split: Left Addresses & Right Form -->
+                <div class="van-split-container">
+                    <!-- Left Side: Address List -->
+                    <div class="van-left-list">
+                        <h5>Donor Pickup Addresses</h5>
+                        <ul class="donor-address-list">
+                            ${addressListHtml}
+                        </ul>
+                    </div>
+
+                    <!-- Right Side: Van & Staff Form -->
+                    <div class="van-right-form">
+                        <h5>Assign Van & Medical Team</h5>
+                        <div class="van-form-group">
+                            <label for="vanNo_${pincode}">Blood Van Number *</label>
+                            <input type="text" id="vanNo_${pincode}" placeholder="e.g. UP-65-BN-4021">
+                        </div>
+                        <div class="van-form-group">
+                            <label for="vanDate_${pincode}">Dispatch Date & Time *</label>
+                            <input type="datetime-local" id="vanDate_${pincode}">
+                        </div>
+<div class="van-form-group">
+    <label for="vanDoc_${pincode}">Medical Officer Name & Phone *</label>
+    <input type="text" id="vanDoc_${pincode}" placeholder="Name (e.g. Dr. Ankit Kumar)">
+    <input type="tel" id="vanDocPhone_${pincode}" placeholder="Phone (e.g. 9876543210)">
+</div>
+<div class="van-form-group">
+    <label for="vanNurse_${pincode}">Phlebotomist / Nurse Name & Phone</label>
+    <input type="text" id="vanNurse_${pincode}" placeholder="Name (e.g. Priya Verma)">
+    <input type="tel" id="vanNursePhone_${pincode}" placeholder="Phone (e.g. 9876543211)">
+</div>
+<div class="van-form-group">
+    <label for="vanDriver_${pincode}">Van Driver Name & Phone</label>
+    <input type="text" id="vanDriver_${pincode}" placeholder="Name (e.g. Rajesh Kumar)">
+    <input type="tel" id="vanDriverPhone_${pincode}" placeholder="Phone (e.g. 9876543212)">
+</div>
+
+                    </div>
+                </div>
+
+                <!-- Bottom Centered Button -->
+                <div class="van-bottom-center">
+                    <button type="button" class="assign-van-btn" id="assignVanBtn_${pincode}" onclick="assignMobileVan('${pincode}')">
+                        <i class="fa-solid fa-truck-medical"></i> Assign Blood Van
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function assignMobileVan(pincode) {
+    const vanNumber = document.getElementById(`vanNo_${pincode}`)?.value.trim();
+    const dispatchDate = document.getElementById(`vanDate_${pincode}`)?.value;
+
+    const doctorName = document.getElementById(`vanDoc_${pincode}`)?.value.trim();
+    const doctorPhone = document.getElementById(`vanDocPhone_${pincode}`)?.value.trim() || 'N/A';
+
+    const nurseName = document.getElementById(`vanNurse_${pincode}`)?.value.trim();
+    const nursePhone = document.getElementById(`vanNursePhone_${pincode}`)?.value.trim() || 'N/A';
+
+    const driverName = document.getElementById(`vanDriver_${pincode}`)?.value.trim();
+    const driverPhone = document.getElementById(`vanDriverPhone_${pincode}`)?.value.trim() || 'N/A';
+
+    if (!vanNumber || !dispatchDate || !doctorName) {
+        alert("Please enter Blood Van Number, Dispatch Date & Time, and Medical Officer Name.");
+        return;
+    }
+
+    const staffDetails = [
+        { name: doctorName, post: "Medical Officer", phone: doctorPhone }
+    ];
+    if (nurseName) staffDetails.push({ name: nurseName, post: "Senior Phlebotomist", phone: nursePhone });
+    if (driverName) staffDetails.push({ name: driverName, post: "Van Driver & Support", phone: driverPhone });
+
+    const btn = document.getElementById(`assignVanBtn_${pincode}`);
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Assigning Van...";
+    }
+
+    try {
+        const response = await authFetch('/api/mobile_van/assign/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                area_pincode: String(pincode),
+                van_number: vanNumber,
+                dispatch_date: new Date(dispatchDate).toISOString(),
+                staff_details: staffDetails
+            })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            alert(result.message || "Blood Mobile Van assigned successfully!");
+            loadDashboard(); // Hospital dashboard reload karein
+        } else {
+            alert(result.message || "Failed to assign Blood Van.");
+        }
+    } catch (error) {
+        console.error(error);
+        alert("Server error while assigning Blood Van.");
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-truck-medical"></i> Assign Blood Van`;
+        }
+    }
+}
 
 loadDashboard();

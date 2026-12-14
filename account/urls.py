@@ -1,5 +1,5 @@
 from django.urls import path
-from account.views import DoctorRegisterAPIView,ChatbotAPIView,VerifyCashWithPinAPIView,ConfirmPaymentAPIView,VerifyQRWithPinAPIView,BulkBloodRequestAPIView,AcceptBloodRequestAPIView,ProfilePicAPIView,ActivateDoctorByHospitalAPIView,CheckAuthAPIView,DonorRegisterAPIView,PatientRegisterAPIView,LoginAPIView,ActivateAccountAPIView,ResetEmailConfirmAPIView,ResetPasswordAPIView,ChangePasswordAPIView,AdminDashboardAPIView,HospitalDashboardAPIView,BloodRequestListCreateAPIView,DonorAcceptRequestAPIView,HospitalSceduleRequestAPIView,DonorDashboardAPIView,PatientDashboardAPIView,DoctorDashboardAPIView
+from account.views import DoctorRegisterAPIView,ChatbotAPIView,DonorScreeningAPIView,AssignMobileVanAPIView,VerifyCashWithPinAPIView,ConfirmPaymentAPIView,VerifyQRWithPinAPIView,BulkBloodRequestAPIView,AcceptBloodRequestAPIView,ProfilePicAPIView,ActivateDoctorByHospitalAPIView,CheckAuthAPIView,DonorRegisterAPIView,PatientRegisterAPIView,LoginAPIView,ActivateAccountAPIView,ResetEmailConfirmAPIView,ResetPasswordAPIView,ChangePasswordAPIView,AdminDashboardAPIView,HospitalDashboardAPIView,BloodRequestListCreateAPIView,DonorAcceptRequestAPIView,HospitalSceduleRequestAPIView,DonorDashboardAPIView,PatientDashboardAPIView,DoctorDashboardAPIView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 app_name = 'account'
@@ -34,6 +34,8 @@ urlpatterns = [
     path('api/blood_request/verify_qr/',VerifyQRWithPinAPIView.as_view(),name='verify_qr'),
     path('api/blood_request/<int:pk>/verify_cash/',VerifyCashWithPinAPIView.as_view(), name='verify_cash'),
 
+    path('api/mobile_van/assign/', AssignMobileVanAPIView.as_view(), name='assign_mobile_van'),
+    path('api/donor/screening_summary/', DonorScreeningAPIView.as_view(), name='donor_screening_summary'),
 
 
     #auth token

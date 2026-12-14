@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
         integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg=="
         crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="CSS/cropper.min.css">
     <link rel="stylesheet" href="CSS/hospital_page.css">
 </head>
 
@@ -32,8 +33,18 @@
     <main>
         <h2></h2>
         <hr>
+        <h3 class="headingTop">Profile</h3>
         <div class="picDiv">
             <div id="profileDiv"></div>
+            <div id="profileContainer" style="display: none;">
+                <div id="closePic">x</div>
+                <form id="profileForm"><input type="file" id="profileInput" accept="image/*">
+                    <div id="cropBox" style="width: 100%; height: 120px; display: none; overflow: hidden;">
+                        <img id="previewImage" style="max-width: 100%; display: block;">
+                    </div>
+                    <button type="submit" id="picButton">Update</button>
+                </form>
+            </div>
         </div>
         <hr>
         <div class="selectDiv">
@@ -65,9 +76,16 @@
             <div class="inputDiv"><input type="text" id="inputReq" placeholder="Filter" autocomplete="off"></div>
         </div>
         <div class="hospitalDiv" id="requestHos"></div>
+        <hr>
+        <div class="selectDiv">
+            <h3 class="headingBottom">Blood Stats</h3>
+        </div>
+        <div class="hospitalDiv" id="vanHos"></div>
     </main>
 
+    <script src="JS/cropper.min.js"></script>
     <script src="JS/auth.js"></script>
+    <script src="JS/profile_pic.js"></script>
     <script src="JS/hospital_page.js"></script>
     <script>window.gtranslateSettings = { "default_language": "en", "detect_browser_language": true, "languages": ["en", "hi"], "wrapper_selector": ".gtranslate_wrapper" }</script>
     <script src="https://cdn.gtranslate.net/widgets/latest/ln.js" defer></script>

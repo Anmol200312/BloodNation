@@ -190,8 +190,6 @@ function renderBloodRequest(data) {
         pendingSelectionList.forEach(item => {
             const safeName = item.hospital_name.replace(/'/g, "\\'");
             const dateDisplay = item.delivery_date ? `${new Date(item.delivery_date).toLocaleString()}` : `Click hospital name to set Date & Time`;
-            const isPaid = req.payment_status === 'paid' || req.payment_method !== null;
-            const qrImageUrl = `https://qrserver.com{req.qr_token}`;
             html += `
                 <div class="draft-row">
                 <button type="button" class="remove-draft-btn" onclick="toggleHospital(${item.hospital_id}, '${item.blood_group_required}', '${safeName}')">✕</button>
@@ -269,7 +267,7 @@ function renderBloodRequest(data) {
                <img src="${qrImageUrl}" alt="Blood Request QR Code" id="qr-image">
                <h4>Show this QR at Hospital or Click</h4>
                </div>`
-                    : (isAccepted ? `<div class="pay-banner">Accepted! Click here for Payment</div>` : 'Waiting for Hospital Approval')}
+                    : (isAccepted ? `<div class="pay-banner">Accepted! Click here for Payment</div>` : '<h4 style="margin-bottom:10px;color:blue;">Waiting for Hospital Approval</h4><hr style="background-color: rgba(31, 72, 184, 0.44);">')}
             </div>
             </div>`;
         }).join('');

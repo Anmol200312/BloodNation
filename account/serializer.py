@@ -1,4 +1,7 @@
-from account.models import User,Donor,Doctor,Hospital,Patient,BloodRequest,BloodStock,BloodDonation,BLOOD_GROUPS
+from account.models import (
+    User, Donor, Doctor, Hospital, Patient, BloodRequest,
+    BloodStock, BloodDonation, BloodMobileVan, DonorScreeningSummary, BLOOD_GROUPS
+)
 from rest_framework.serializers import ModelSerializer
 from rest_framework import serializers
 from django.db import transaction
@@ -49,9 +52,19 @@ class UserSerializer(ModelSerializer):
 
 class HospitalSerializer(ModelSerializer):
     user = UserSerializer()
+    base_unit_charge = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
+    gst_amount_per_unit = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
+    per_unit_charge = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
+
     class Meta:
         model = Hospital
-        fields = ['id','user', 'name', 'license_number', 'address', 'city', 'contact_number', 'is_verified']
+        fields = [
+            'id', 'user', 'name', 'license_number', 'address', 'city',
+            'contact_number', 'is_verified',
+            'testing_and_processing_fee', 'storage_and_handling_fee',
+            'logistics_travel_charge', 'gst_percentage',
+            'base_unit_charge', 'gst_amount_per_unit', 'per_unit_charge'
+        ]
         extra_kwargs = {'is_verified':{'read_only':True}}
     
     @transaction.atomic
@@ -112,12 +125,57 @@ class PatientSerializer(ModelSerializer):
         user = user_serializer.save(role='patient')
         return Patient.objects.create(user=user,**validated_data)
 
+class BloodMobileVanSerializer(ModelSerializer):
+    hospital_name = serializers.CharField(source='hospital.name', read_only=True)
+    class Meta:
+        model = BloodMobileVan
+        fields = [
+            'id', 'hospital', 'hospital_name', 'van_number', 'area_pincode',
+            'dispatch_date', 'staff_details', 'tracking_status',
+            'current_latitude', 'current_longitude', 'last_location_updated','estimated_arrival_minutes'
+        ]
+
+class DonorScreeningSummarySerializer(ModelSerializer):
+    class Meta:
+        model = DonorScreeningSummary
+        fields = [
+            'id', 'hemoglobin_level', 'blood_pressure', 'blood_group',
+            'transfusion_readiness', 'counseling_protocol_note', 'created_at'
+        ]
+
+def get_pincode_pool_info(pincode):
+    if not pincode:
+        return None
+    req_count = BloodRequest.objects.filter(
+        donation_location='home',
+        donor_pincode=pincode,
+        status__in=['approved', 'scheduled'],
+        accepted_by_donor__isnull=False
+    ).count()
+    don_count = BloodDonation.objects.filter(
+        donation_location='home',
+        donor_pincode=pincode,
+        status__in=['pending', 'scheduled']
+    ).count()
+    total = req_count + don_count
+    return {
+        "pincode": pincode,
+        "current_count": total,
+        "required_min": 1, # "required_min": 5,
+        "is_van_eligible": total >= 1, # "is_van_eligible": total >= 5,
+        "safety_notice": "Blood collection cannot be performed inside a house. A sterile Blood Mobile Van will arrive at your area once a minimum of 5 home donation requests are pooled."
+    }
 
 class BloodRequestSerializer(ModelSerializer):
     hospital_details = HospitalSerializer(source='hospital', read_only=True)
     patient_details = PatientSerializer(source='patient', read_only=True)
     doctor_details = DoctorSerializer(source='assigned_doctor', read_only=True)
     donor_details = DonorSerializer(source='accepted_by_donor', read_only=True)
+    billing_breakup = serializers.SerializerMethodField()
+    total_amount = serializers.SerializerMethodField()
+    assigned_van_details = BloodMobileVanSerializer(source='assigned_van', read_only=True)
+    screening_summary = DonorScreeningSummarySerializer(read_only=True)
+    area_pool_status = serializers.SerializerMethodField()
 
     class Meta:
         model = BloodRequest
@@ -130,20 +188,48 @@ class BloodRequestSerializer(ModelSerializer):
             'payment_status',
             'qr_token',
             'is_qr_used',
+            'donor_qr_token',
+            'is_donor_qr_used',
             'created_at',
         )
+
+    def get_total_amount(self, obj):
+        return obj.units_required * obj.hospital.per_unit_charge
+
+    def get_area_pool_status(self, obj):
+        if obj.donation_location == 'home':
+            return get_pincode_pool_info(obj.donor_pincode)
+        return None
 
     def validate(self, attrs):
         donation_location = attrs.get('donation_location', getattr(self.instance, 'donation_location', 'hospital'))
         donor = attrs.get('accepted_by_donor', getattr(self.instance, 'accepted_by_donor', None))
         home_address = attrs.get('donor_home_address', getattr(self.instance, 'donor_home_address', None))
+        pincode = attrs.get('donor_pincode', getattr(self.instance, 'donor_pincode', None))
 
         if donation_location == 'home' and donor:
             if not home_address and not donor.address:
                 raise serializers.ValidationError({
                     "donor_home_address": "For home blood donation address is mandatory"
                 })
+            if not pincode:
+                raise serializers.ValidationError({"donor_pincode": "Area pincode is required to check Blood Van availability (min 5 requests)"})
         return attrs
+
+    def get_billing_breakup(self, obj):
+        h = obj.hospital
+        units = obj.units_required
+        return {
+            "units": units,
+            "blood_cost": "0.00", 
+            "testing_and_processing_total": h.testing_and_processing_fee * units,
+            "storage_and_handling_total": h.storage_and_handling_fee * units,
+            "logistics_travel_total": h.logistics_travel_charge * units,
+            "gst_percentage": h.gst_percentage,
+            "gst_total": h.gst_amount_per_unit * units,
+            "per_unit_charge": h.per_unit_charge,
+            "grand_total": h.per_unit_charge * units
+        }
 
 class HospitalScheduleSerializer(serializers.Serializer):
     hospital_id = serializers.IntegerField()
@@ -176,10 +262,14 @@ class BloodStockSerializer(ModelSerializer):
 class BloodDonationSerializer(ModelSerializer):
     hospital_details = HospitalSerializer(source='hospital', read_only=True)
     donor_details = DonorSerializer(source='donor', read_only=True)
+    assigned_van_details = BloodMobileVanSerializer(source='assigned_van', read_only=True)
+    screening_summary = DonorScreeningSummarySerializer(read_only=True)
+    area_pool_status = serializers.SerializerMethodField()
 
     class Meta:
         model = BloodDonation
         fields = '__all__'
+        read_only_fields = ('donor', 'status', 'donor_qr_token', 'is_donor_qr_used', 'created_at')
 
     def validate(self, attrs):
         donation_location = attrs.get('donation_location', getattr(self.instance, 'donation_location', 'hospital'))
@@ -192,6 +282,11 @@ class BloodDonationSerializer(ModelSerializer):
                     "donor_home_address": "For home donation and for donor profile address is mandatory"
                 })
         return attrs
+    
+    def get_area_pool_status(self, obj):
+        if obj.donation_location == 'home':
+            return get_pincode_pool_info(obj.donor_pincode)
+        return None
 
 class HospitalDetailSerializer(ModelSerializer):
     doctors = DoctorSerializer(many=True, read_only=True)

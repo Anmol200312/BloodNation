@@ -94,8 +94,7 @@ function renderBloodRequest(data) {
                 <div class="reqDivTwo"><h5>Donation Location</h5>${req.donation_location?.toLowerCase() === 'hospital' ? 'Hospital' : 'Home'}</div>
                 <div class="reqDivTwo"><h5>Status</h5>${req.status}</div>
                 ${!req.assigned_doctor ? `
-                    <div class="reqDivTwo">
-                        <h5>Action</h5>
+                    <div class="reqButtonTwo">
                         <button class="acceptBtn" onclick="acceptRequestByDoctor(${req.id})">Accept & Handle</button>
                     </div>
                 ` : `<div class="reqDivTwo"><h5>Handled By</h5>${req.doctor_details?.name || 'Assigned'}</div>`}

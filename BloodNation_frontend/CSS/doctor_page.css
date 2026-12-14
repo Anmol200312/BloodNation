@@ -138,10 +138,36 @@ hr {
     font-weight: bold;
 }
 
+.reqButtonTwo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    padding: 5px;
+}
 
+.acceptBtn {
+    width: 100%;
+    background-color: #f8a5c2;
+    border: 1px solid rgb(121, 21, 21);
+    border-radius: 4px;
+    padding: 5px;
+    color: rgb(121, 21, 21);
+    outline: none;
+    font-size: medium;
+}
+
+.acceptBtn:hover {
+    color: white;
+    background-color: green;
+    border: 1px solid blue;
+}
 
 .proDivTwo:hover,
 .bloodDivTwo:hover,
+#profileDiv:hover,
 .reqDivTwo:hover,
 .handDivTwo:hover {
     border: 1px solid rgb(121, 21, 21);

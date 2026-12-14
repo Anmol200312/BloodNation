@@ -11,13 +11,13 @@ from django.utils.encoding import force_bytes,force_str
 from django.contrib.auth.tokens import default_token_generator
 from rest_framework.parsers import MultiPartParser, FormParser
 from account.serializer import (
-    DonorSerializer, DoctorSerializer, HospitalSerializer, PatientSerializer,
+    DonorSerializer, DoctorSerializer,PatientSerializer,
     BloodStockSerializer, BloodRequestSerializer, BloodDonationSerializer,
     HospitalDetailSerializer, AdminDashboardSerializer,ProfilePicSerializer,
     BulkRequestSerializer,LoginSerializer, ResetPasswordSerializer,ResetPasswordConfirmSerializer,
-    ChangePasswordSerializer,ChatBotSerializer
+    ChangePasswordSerializer,ChatBotSerializer,BloodMobileVanSerializer,DonorScreeningSummarySerializer
 )
-from account.models import User, Hospital, Doctor, Donor, Patient, BloodRequest, BloodStock, BloodDonation
+from account.models import User, Hospital, Doctor, Donor, Patient, BloodRequest, BloodStock, BloodDonation,BloodMobileVan,DonorScreeningSummary
 from account.utils import send_activation_email,send_updation_email
 from django.contrib.auth import authenticate
 from rest_framework.permissions import IsAuthenticated,AllowAny
@@ -424,10 +424,16 @@ class DonorDashboardAPIView(APIView):
         accepted_by_donor__isnull=True
         ).order_by('-created_at')
 
+        my_accepted = donor.accepted_donations.all().order_by('-created_at')
+        my_voluntary = donor.donations.all().order_by('-created_at')
+        wellness_summaries = donor.screening_summaries.all().order_by('-created_at')
+
         data = {
             "profile": DonorSerializer(donor).data,
             "matching_requests": BloodRequestSerializer(matching_requests, many=True).data,
-            "my_accepted_donations": BloodRequestSerializer(donor.accepted_donations.all().order_by('-created_at'), many=True).data
+            "my_accepted_donations": BloodRequestSerializer(my_accepted, many=True).data,
+            "my_voluntary_donations": BloodDonationSerializer(my_voluntary, many=True).data,
+            "wellness_summaries": DonorScreeningSummarySerializer(wellness_summaries, many=True).data
         }
         return Response(data, status=status.HTTP_200_OK)
 
@@ -538,33 +544,53 @@ class AcceptBloodRequestAPIView(APIView):
 class DonorAcceptRequestAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def patch(self,request,pk):
+    def patch(self, request, pk):
         if request.user.role != 'donor':
-            return Response({'message':"Only donors can accept request"},status=status.HTTP_403_FORBIDDEN)
+            return Response({'message': "Only donors can accept request"}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             blood_request = BloodRequest.objects.get(pk=pk)
+            if blood_request.accepted_by_donor is not None:
+                return Response({'message': "This request is already accepted by another donor."}, status=status.HTTP_400_BAD_REQUEST)
+
             donor = request.user.donor_profile
 
-            donation_location = request.data.get('donation_location','hospital')
-            custom_address = request.data.get('donor_home_address',donor.address)
+            if not donor.is_eligible:
+                return Response({'message': "You are currently not eligible to donate blood."}, status=status.HTTP_400_BAD_REQUEST)
+
+            has_active_donation = BloodRequest.objects.filter(
+                accepted_by_donor=donor,
+                status__in=['approved', 'scheduled']
+            ).exists()
+
+            if has_active_donation:
+                return Response({
+                    'message': "You already have an active scheduled donation. Complete it before accepting another request."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            donation_location = request.data.get('donation_location', 'hospital')
+            custom_address = request.data.get('donor_home_address', donor.address)
+            donor_pincode = request.data.get('donor_pincode')
+
+            if donation_location == 'home':
+                if not custom_address:
+                    return Response({'message': "Home address is required for home van collection."}, status=status.HTTP_400_BAD_REQUEST)
+                if not donor_pincode:
+                    return Response({'message': "Area pincode is required for home van collection."}, status=status.HTTP_400_BAD_REQUEST)
+                blood_request.donor_home_address = custom_address
+                blood_request.donor_pincode = str(donor_pincode).strip()
 
             blood_request.accepted_by_donor = donor
             blood_request.donation_location = donation_location
-            if donation_location == 'home':
-                blood_request.donor_home_address = custom_address
             blood_request.save()
 
             return Response({
-                'message':"Request accepted successfully waiting for hospital schedule",
-                'data':BloodRequestSerializer(blood_request).data
-            },status=status.HTTP_200_OK)
+                'message': "Request accepted successfully! Your Appointment QR & Slip are ready.",
+                'data': BloodRequestSerializer(blood_request).data
+            }, status=status.HTTP_200_OK)
 
         except BloodRequest.DoesNotExist:
-            return Response({
-                'message':"Blood request not found"
-            },status=status.HTTP_404_NOT_FOUND)
-
+            return Response({'message': "Blood request not found"}, status=status.HTTP_404_NOT_FOUND)
 
 class HospitalSceduleRequestAPIView(APIView):
     permission_classes = [IsAuthenticated]
@@ -598,6 +624,111 @@ class HospitalSceduleRequestAPIView(APIView):
             return Response({'message':"Blood request not found"},status=status.HTTP_404_NOT_FOUND)
     
 
+class AssignMobileVanAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.role not in ['hospital', 'admin', 'doctor']:
+            return Response({'message': "Access Denied"}, status=status.HTTP_403_FORBIDDEN)
+
+        pincode = str(request.data.get('area_pincode', '')).strip()
+        van_number = request.data.get('van_number')
+        dispatch_date = request.data.get('dispatch_date')
+        staff_details = request.data.get('staff_details', []) # [{"name": "Dr. Verma", "post": "Medical Officer"}]
+
+        matching_reqs = BloodRequest.objects.filter(
+            donation_location='home',
+            donor_pincode=pincode,
+            status__in=['approved', 'scheduled'],
+            accepted_by_donor__isnull=False,
+            assigned_van__isnull=True
+        )
+        matching_dons = BloodDonation.objects.filter(
+            donation_location='home',
+            donor_pincode=pincode,
+            status__in=['pending', 'scheduled'],
+            assigned_van__isnull=True
+        )
+
+        total_count = matching_reqs.count() + matching_dons.count()
+        if total_count < 1 :  # if total_count < 5 :
+            return Response({
+                'message': f"Minimum 5 home requests required in pincode {pincode}. Currently only {total_count}/5 available."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        hospital = (
+            request.user.hospital_profile
+            if request.user.role == 'hospital'
+            else request.user.doctor_profile.hospital
+        )
+
+        van = BloodMobileVan.objects.create(
+            hospital=hospital,
+            van_number=van_number,
+            area_pincode=pincode,
+            dispatch_date=dispatch_date,
+            staff_details=staff_details,
+            tracking_status='scheduled'
+        )
+
+        matching_reqs.update(assigned_van=van, is_home_donation_allowed=True, donor_appointment_date=dispatch_date, status='scheduled')
+        matching_dons.update(assigned_van=van, is_home_donation_allowed=True, scheduled_date=dispatch_date, status='scheduled')
+
+        return Response({
+            'message': f"Blood Mobile Van {van_number} assigned to {total_count} donors in pincode {pincode}.",
+            'van': BloodMobileVanSerializer(van).data
+        }, status=status.HTTP_201_CREATED)
+
+
+class DonorScreeningAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.role not in ['doctor', 'hospital', 'admin']:
+            return Response({'message': "Only medical staff can submit screening summary"}, status=status.HTTP_403_FORBIDDEN)
+
+        req_id = request.data.get('blood_request_id')
+        don_id = request.data.get('blood_donation_id')
+
+        if req_id:
+            blood_req = get_object_or_404(BloodRequest, pk=req_id)
+            donor = blood_req.accepted_by_donor
+            summary, _ = DonorScreeningSummary.objects.update_or_create(
+                blood_request=blood_req,
+                defaults={
+                    'donor': donor,
+                    'hemoglobin_level': request.data.get('hemoglobin_level'),
+                    'blood_pressure': request.data.get('blood_pressure'),
+                    'blood_group': donor.blood_group,
+                    'transfusion_readiness': request.data.get('transfusion_readiness', 'Eligible & Ready'),
+                }
+            )
+            blood_req.status = 'completed'
+            blood_req.save()
+        elif don_id:
+            blood_don = get_object_or_404(BloodDonation, pk=don_id)
+            donor = blood_don.donor
+            summary, _ = DonorScreeningSummary.objects.update_or_create(
+                blood_donation=blood_don,
+                defaults={
+                    'donor': donor,
+                    'hemoglobin_level': request.data.get('hemoglobin_level'),
+                    'blood_pressure': request.data.get('blood_pressure'),
+                    'blood_group': donor.blood_group,
+                    'transfusion_readiness': request.data.get('transfusion_readiness', 'Eligible & Ready'),
+                }
+            )
+            blood_don.status = 'completed'
+            blood_don.save()
+        else:
+            return Response({'message': "Provide blood_request_id or blood_donation_id"}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({
+            'message': "Digital Wellness & Screening Summary generated.",
+            'data': DonorScreeningSummarySerializer(summary).data
+        }, status=status.HTTP_201_CREATED)
+
+    
 class CheckAuthAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
